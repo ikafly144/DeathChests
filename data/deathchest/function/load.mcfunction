@@ -1,4 +1,3 @@
-scoreboard objectives add DC.age dummy
 scoreboard objectives add DC.xp.lvl level
 scoreboard objectives add DC.xp.operation dummy
 scoreboard players set #7 DC.xp.operation 7

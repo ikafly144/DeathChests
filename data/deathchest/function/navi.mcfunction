@@ -1,5 +1,4 @@
-execute store result storage deathchest:__pos__ x int 10 positioned 0.0 0.0 0.0 positioned ^ ^ ^32 summon minecraft:area_effect_cloud run data get entity @s Pos[0]
-execute store result storage deathchest:__pos__ y int 10 positioned 0.0 0.0 0.0 positioned ^ ^ ^32 summon minecraft:area_effect_cloud run data get entity @s Pos[1]
-execute store result storage deathchest:__pos__ z int 10 positioned 0.0 0.0 0.0 positioned ^ ^ ^32 summon minecraft:area_effect_cloud run data get entity @s Pos[2]
+#> deathchest:navi
 
-execute as @p run function deathchest:particle/__flame with storage deathchest:__pos__
+execute positioned 0.0 0.0 0.0 positioned ^ ^ ^32 summon minecraft:marker run function deathchest:particle/__get_pos
+execute as @a[tag=DeathChest.NaviTarget,limit=1] run function deathchest:particle/__flame with storage deathchest:__pos__
