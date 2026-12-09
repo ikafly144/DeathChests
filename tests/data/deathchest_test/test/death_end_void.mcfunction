@@ -10,10 +10,10 @@ item replace entity @s hotbar.0 with minecraft:diamond 1
 execute in minecraft:the_end run forceload add 0 0
 execute in minecraft:the_end run setblock 0 64 0 minecraft:obsidian
 execute in minecraft:the_end run tp @s 0.5 65 0.5
-await delay 61t
+await delay 65t
 
 execute in minecraft:the_end run tp @s 0.5 -5 0.5
-kill @s
+execute in minecraft:the_end at @s run kill @s
 await delay 2t
 
 assert score @s DC.UUID1 = @s DC.UUID1
