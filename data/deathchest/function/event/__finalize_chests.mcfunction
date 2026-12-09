@@ -2,7 +2,7 @@
 
 loot replace entity @s hotbar.0 loot deathchest:set_string
 data modify storage deathchest:__inventory__ Inventory set from entity @s Inventory
-as @e[type=minecraft:chest_minecart,tag=DeathChest.Temp] run data modify entity @s CustomName set from storage deathchest:__inventory__ Inventory[{Slot:0b}].components."minecraft:custom_name"
+execute as @e[type=minecraft:chest_minecart,tag=DeathChest.Temp] run data modify entity @s CustomName set from storage deathchest:__inventory__ Inventory[{Slot:0b}].components."minecraft:custom_name"
 clear
 data remove storage deathchest:__inventory__ Inventory
 
