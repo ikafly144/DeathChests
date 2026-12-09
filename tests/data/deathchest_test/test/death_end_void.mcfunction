@@ -7,9 +7,12 @@ gamemode survival @s
 clear @s
 item replace entity @s hotbar.0 with minecraft:diamond 1
 
-await delay 61t
 execute in minecraft:the_end run forceload add 0 0
-execute in minecraft:the_end run tp @s 0 -5 0
+execute in minecraft:the_end run setblock 0 64 0 minecraft:obsidian
+execute in minecraft:the_end run tp @s 0.5 65 0.5
+await delay 61t
+
+execute in minecraft:the_end run tp @s 0.5 -5 0.5
 kill @s
 await delay 2t
 
@@ -25,5 +28,6 @@ execute in minecraft:the_end positioned 0 0 0 run assert score @e[type=minecraft
 
 execute in minecraft:the_end positioned 0 0 0 run data remove entity @e[type=minecraft:chest_minecart,tag=DeathChest.InTheEnd,limit=1,sort=nearest] Items
 execute in minecraft:the_end positioned 0 0 0 run kill @e[type=minecraft:chest_minecart,tag=DeathChest.InTheEnd,limit=1,sort=nearest]
+execute in minecraft:the_end run setblock 0 64 0 minecraft:air
 execute in minecraft:the_end run forceload remove 0 0
 succeed
