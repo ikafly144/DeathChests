@@ -27,17 +27,17 @@ jobs:
             packtest_mc: "26.4"
             packtest_fallback: "26.4-rc-1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Cache Fabric server & mods
         id: cache-e2e
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .e2e-cache
           key: e2e-fabric-${{ matrix.mc_version }}-v1
@@ -113,7 +113,7 @@ jobs:
 
       - name: Upload E2E log on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-log-${{ matrix.mc_version }}
           path: run_e2e/logs/latest.log

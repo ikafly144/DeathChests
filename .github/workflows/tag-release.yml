@@ -1,0 +1,84 @@
+name: Tag Release
+
+on:
+  push:
+    tags:
+      - "v*"
+      - "[0-9]*"
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      name: ${{ steps.meta.outputs.name }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      body: ${{ steps.gh_release.outputs.body }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate JSON & pack.mcmeta
+        run: |
+          python3 - << 'EOF'
+          import glob, json, os
+
+          files = sorted(glob.glob("data/**/*.json", recursive=True) + glob.glob("overlay_*/**/*.json", recursive=True) + ["pack.mcmeta"])
+          for path in files:
+              with open(path, encoding="utf-8") as fh:
+                  json.load(fh)
+          with open("pack.mcmeta", encoding="utf-8") as fh:
+              meta = json.load(fh)
+          for entry in meta.get("overlays", {}).get("entries", []):
+              d = entry.get("directory")
+              if not d or not os.path.isdir(d):
+                  raise SystemExit(f"Overlay directory missing: {d}")
+          print(f"Validated {len(files)} files.")
+          EOF
+
+      - name: Resolve tag metadata & package ZIP
+        id: meta
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          TAG="${TAG_NAME}"
+          VERSION="${TAG#v}"
+          PRERELEASE="false"
+          if [[ "$TAG" == *"-alpha"* || "$TAG" == *"-beta"* || "$TAG" == *"-rc"* ]]; then
+            PRERELEASE="true"
+          fi
+
+          mkdir -p dist
+          zip -r "dist/DeathChest-${VERSION}.zip" pack.mcmeta data overlay_26_3 LICENSE readme.md
+
+          {
+            echo "tag=${TAG}"
+            echo "name=${VERSION}"
+            echo "prerelease=${PRERELEASE}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        id: gh_release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.name }}
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          files: dist/*.zip
+
+  publish-modrinth:
+    name: Publish to Modrinth
+    needs: create-release
+    uses: ./.github/workflows/release.yml
+    secrets: inherit
+    with:
+      tag: ${{ needs.create-release.outputs.tag }}
+      name: ${{ needs.create-release.outputs.name }}
+      prerelease: ${{ needs.create-release.outputs.prerelease == 'true' }}
+      changelog: ${{ needs.create-release.outputs.body }}
