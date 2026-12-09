@@ -59,14 +59,14 @@ execute if data storage deathchest:__copy__ chest_2[{Slot:35b}] run data modify 
 # armor
 data modify storage deathchest:__copy__ equipment set from entity @s equipment
 data modify storage deathchest:__copy__ chest_2 append from storage deathchest:__copy__ equipment.head
-execute if data storage deathchest:__copy__ chest_2[-1] run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 9b
+execute if data storage deathchest:__copy__ equipment.head run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 9b
 data modify storage deathchest:__copy__ chest_2 append from storage deathchest:__copy__ equipment.chest
-execute if data storage deathchest:__copy__ chest_2[-1] run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 10b
+execute if data storage deathchest:__copy__ equipment.chest run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 10b
 data modify storage deathchest:__copy__ chest_2 append from storage deathchest:__copy__ equipment.legs
-execute if data storage deathchest:__copy__ chest_2[-1] run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 11b
+execute if data storage deathchest:__copy__ equipment.legs run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 11b
 data modify storage deathchest:__copy__ chest_2 append from storage deathchest:__copy__ equipment.feet
-execute if data storage deathchest:__copy__ chest_2[-1] run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 12b
+execute if data storage deathchest:__copy__ equipment.feet run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 12b
 
 # offhand
 data modify storage deathchest:__copy__ chest_2 append from storage deathchest:__copy__ equipment.offhand
-execute if data storage deathchest:__copy__ chest_2[-1] run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 13b
+execute if data storage deathchest:__copy__ equipment.offhand run data modify storage deathchest:__copy__ chest_2[-1].Slot set value 13b

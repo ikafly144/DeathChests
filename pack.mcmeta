@@ -16,11 +16,16 @@
                 "color": "green"
             }
         ],
-        "pack_format": 94,
-        "min_format": 94,
-        "max_format": [
-            94,
-            1
+        "min_format": 101,
+        "max_format": 129
+    },
+    "overlays": {
+        "entries": [
+            {
+                "directory": "overlay_26_3",
+                "min_format": 111,
+                "max_format": 129
+            }
         ]
     }
 }

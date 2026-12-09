@@ -12,7 +12,7 @@
               "function": "minecraft:set_name",
               "entity": "this",
               "name": {
-                "selector": "@p",
+                "selector": "@s",
                 "bold": true,
                 "italic": false,
                 "underlined": false,
