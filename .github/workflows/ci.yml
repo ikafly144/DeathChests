@@ -179,7 +179,7 @@ jobs:
               errors.append("Server did not finish starting ('Done (' not found).")
           if rc != 0:
               errors.append(f"Server exited with non-zero status: {rc}")
-          if "[file/DeathChests]" not in full_log:
+          if not re.search(r"data pack\(s\) enabled:.*\[file/DeathChests\b", full_log):
               errors.append("Datapack [file/DeathChests] was not listed as enabled.")
 
           error_patterns = [
