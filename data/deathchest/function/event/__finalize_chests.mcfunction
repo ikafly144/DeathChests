@@ -15,3 +15,5 @@ data remove storage deathchest:__notify__ x
 data remove storage deathchest:__notify__ y
 data remove storage deathchest:__notify__ z
 data remove storage deathchest:__notify__ dimension
+
+schedule function deathchest:chest/__cleanup_loop 5t replace
