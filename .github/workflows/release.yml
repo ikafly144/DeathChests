@@ -1,0 +1,149 @@
+name: Release to Modrinth
+
+on:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag"
+        required: true
+        type: string
+      name:
+        description: "Release title"
+        required: false
+        type: string
+      prerelease:
+        description: "Whether this is a prerelease"
+        required: false
+        default: false
+        type: boolean
+      changelog:
+        description: "Release changelog"
+        required: false
+        default: ""
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 26.4-2.0)"
+        required: true
+        type: string
+      version_type:
+        description: "Modrinth release channel"
+        required: true
+        default: "release"
+        type: choice
+        options:
+          - release
+          - beta
+          - alpha
+      game_versions:
+        description: "Supported Minecraft versions (newline or comma separated)"
+        required: false
+        default: "26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Package & Publish to Modrinth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate JSON & pack.mcmeta
+        run: |
+          python3 - << 'EOF'
+          import glob, json, os
+
+          files = sorted(glob.glob("data/**/*.json", recursive=True) + glob.glob("overlay_*/**/*.json", recursive=True) + ["pack.mcmeta"])
+          for path in files:
+              with open(path, encoding="utf-8") as fh:
+                  json.load(fh)
+          with open("pack.mcmeta", encoding="utf-8") as fh:
+              meta = json.load(fh)
+          for entry in meta.get("overlays", {}).get("entries", []):
+              d = entry.get("directory")
+              if not d or not os.path.isdir(d):
+                  raise SystemExit(f"Overlay directory missing: {d}")
+          print(f"Validated {len(files)} files.")
+          EOF
+
+      - name: Resolve release metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REL_TAG: ${{ github.event.release.tag_name }}
+          REL_NAME: ${{ github.event.release.name }}
+          REL_PRERELEASE: ${{ github.event.release.prerelease }}
+          REL_BODY: ${{ github.event.release.body }}
+          CALL_TAG: ${{ inputs.tag }}
+          CALL_NAME: ${{ inputs.name }}
+          CALL_PRERELEASE: ${{ inputs.prerelease }}
+          CALL_CHANGELOG: ${{ inputs.changelog }}
+          IN_VERSION: ${{ inputs.version }}
+          IN_TYPE: ${{ inputs.version_type }}
+          IN_GAME_VERSIONS: ${{ inputs.game_versions }}
+        run: |
+          python3 - << 'EOF'
+          import os, re, uuid
+
+          event_name = os.environ["EVENT_NAME"]
+          call_tag = os.environ["CALL_TAG"].strip()
+
+          if call_tag:
+              version = call_tag.lstrip("v")
+              name = os.environ["CALL_NAME"].strip() or version
+              vtype = "beta" if os.environ["CALL_PRERELEASE"] == "true" else "release"
+              changelog = os.environ["CALL_CHANGELOG"]
+              game_versions = ["26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4"]
+          elif event_name == "release":
+              raw_tag = os.environ["REL_TAG"].strip()
+              version = raw_tag.lstrip("v")
+              name = os.environ["REL_NAME"].strip() or version
+              vtype = "beta" if os.environ["REL_PRERELEASE"] == "true" else "release"
+              changelog = os.environ["REL_BODY"]
+              game_versions = ["26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4"]
+          else:
+              version = os.environ["IN_VERSION"].strip().lstrip("v")
+              name = version
+              vtype = os.environ["IN_TYPE"].strip() or "release"
+              changelog = ""
+              raw_gv = os.environ["IN_GAME_VERSIONS"]
+              game_versions = [v.strip() for v in re.split(r"[\s,]+", raw_gv) if v.strip()]
+
+          gv_delim = f"EOF_{uuid.uuid4().hex}"
+          cl_delim = f"EOF_{uuid.uuid4().hex}"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={version}\n")
+              out.write(f"name={name}\n")
+              out.write(f"version_type={vtype}\n")
+              out.write(f"game_versions<<{gv_delim}\n" + "\n".join(game_versions) + f"\n{gv_delim}\n")
+              out.write(f"changelog<<{cl_delim}\n" + changelog + f"\n{cl_delim}\n")
+          EOF
+
+      - name: Package datapack ZIP
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          mkdir -p dist
+          zip -r "dist/DeathChest-${VERSION}.zip" pack.mcmeta data overlay_26_3 LICENSE readme.md
+          ls -lh dist/
+
+      - name: Publish to Modrinth
+        uses: Kir-Antipov/mc-publish@v3.3.2
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          github-token: ${{ github.event_name == 'release' && secrets.GITHUB_TOKEN || '' }}
+          github-tag: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+          files: dist/*.zip
+          name: ${{ steps.meta.outputs.name }}
+          version: ${{ steps.meta.outputs.version }}
+          version-type: ${{ steps.meta.outputs.version_type }}
+          loaders: datapack
+          game-versions: ${{ steps.meta.outputs.game_versions }}
+          changelog: ${{ steps.meta.outputs.changelog }}
