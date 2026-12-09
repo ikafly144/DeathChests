@@ -17,7 +17,7 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
       name: ${{ steps.meta.outputs.name }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
-      body: ${{ steps.gh_release.outputs.body }}
+      body: ${{ steps.release_body.outputs.body }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,6 +71,26 @@ jobs:
           prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
           generate_release_notes: true
           files: dist/*.zip
+
+      - name: Fetch generated release body
+        id: release_body
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.gh_release.outputs.id }}
+        run: |
+          python3 - << 'EOF'
+          import os, subprocess, uuid
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          release_id = os.environ["RELEASE_ID"]
+          body = subprocess.check_output(
+              ["gh", "api", f"repos/{repo}/releases/{release_id}", "--jq", ".body // \"\""],
+              text=True,
+          ).rstrip("\n")
+          delim = f"EOF_{uuid.uuid4().hex}"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"body<<{delim}\n{body}\n{delim}\n")
+          EOF
 
   publish-modrinth:
     name: Publish to Modrinth
