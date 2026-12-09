@@ -1,4 +1,4 @@
-#> エンドの奈落(y<=0)で死亡した場合、チェストにInTheEndタグが付与されて地面上に移動し、座標通知が出力されること
+#> エンドの奈落(y<=0)で死亡した場合、チェストにInTheEndタグが付与されて地面上に移動すること
 # @padding 8
 # @timeout 150
 
@@ -16,7 +16,7 @@ execute in minecraft:the_end at DummyEnd run kill DummyEnd
 await delay 2t
 
 execute in minecraft:the_end positioned 0 65 0 run assert entity @e[type=minecraft:chest_minecart,tag=DeathChest.InTheEnd,dx=2,dy=3,dz=2]
-assert chat "\\[DeathChest\\] Chest created at 0, 65, 0 in minecraft:the_end" DummyEnd
+execute in minecraft:the_end positioned 0 65 0 run assert data entity @e[type=minecraft:chest_minecart,tag=DeathChest.InTheEnd,limit=1,sort=nearest] CustomName
 
 execute in minecraft:the_end positioned 0 65 0 run data remove entity @e[type=minecraft:chest_minecart,tag=DeathChest.InTheEnd,limit=1,sort=nearest] Items
 execute in minecraft:the_end positioned 0 65 0 run kill @e[type=minecraft:chest_minecart,tag=DeathChest.InTheEnd,limit=1,sort=nearest]

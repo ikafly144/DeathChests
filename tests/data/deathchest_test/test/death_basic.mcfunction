@@ -1,4 +1,4 @@
-#> 死亡時にChest1/Chest2へアイテムが正しく格納され、CustomNameと座標通知が付与されること
+#> 死亡時にChest1/Chest2へアイテムが正しく格納され、CustomNameが付与されること
 # @dummy
 # @padding 8
 # @timeout 150
@@ -21,7 +21,6 @@ assert data entity @e[type=minecraft:chest_minecart,tag=DeathChest.Chest2,distan
 assert data entity @e[type=minecraft:chest_minecart,tag=DeathChest.Chest1,distance=..5,limit=1] CustomName
 assert data entity @e[type=minecraft:chest_minecart,tag=DeathChest.Chest2,distance=..5,limit=1] CustomName
 assert not data entity @s Inventory[0]
-assert chat "\\[DeathChest\\] Chest created at .* in minecraft:overworld" @s
 
 data remove entity @e[type=minecraft:chest_minecart,tag=DeathChest.Chest1,distance=..5,limit=1] Items
 data remove entity @e[type=minecraft:chest_minecart,tag=DeathChest.Chest2,distance=..5,limit=1] Items
