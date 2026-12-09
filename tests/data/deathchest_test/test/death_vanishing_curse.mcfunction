@@ -1,12 +1,14 @@
 #> 消滅の呪い付きアイテムは死亡時にチェストへ格納されず消滅すること
 # @dummy
 # @padding 8
+# @timeout 150
 
 gamemode survival @s
 clear @s
 item replace entity @s hotbar.0 with minecraft:diamond_sword[minecraft:enchantments={"minecraft:vanishing_curse":1}] 1
 item replace entity @s hotbar.1 with minecraft:apple 4
 
+await delay 61t
 kill @s
 await delay 2t
 

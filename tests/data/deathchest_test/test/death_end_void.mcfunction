@@ -2,11 +2,13 @@
 # @dimension minecraft:the_end
 # @dummy
 # @padding 8
+# @timeout 150
 
 gamemode survival @s
 clear @s
 item replace entity @s hotbar.0 with minecraft:diamond 1
 
+await delay 61t
 tp @s ~ -5 ~
 kill @s
 await delay 2t

@@ -1,12 +1,14 @@
 #> 防具・オフハンドのみ所持して死亡した場合、空きスロットでSlot番号が上書きされずChest2のみ生成されること
 # @dummy
 # @padding 8
+# @timeout 150
 
 gamemode survival @s
 clear @s
 item replace entity @s armor.head with minecraft:diamond_helmet 1
 item replace entity @s weapon.offhand with minecraft:shield 1
 
+await delay 61t
 kill @s
 await delay 2t
 
