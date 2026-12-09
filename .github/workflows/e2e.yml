@@ -1,0 +1,120 @@
+name: Datapack E2E (PackTest)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-packtest:
+    name: E2E PackTest (${{ matrix.mc_version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mc_version: "26.1"
+            packtest_mc: "26.1"
+          - mc_version: "26.2"
+            packtest_mc: "26.2"
+          - mc_version: "26.3"
+            packtest_mc: "26.3"
+          - mc_version: "26.4"
+            packtest_mc: "26.4"
+            packtest_fallback: "26.4-rc-1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Cache Fabric server & mods
+        id: cache-e2e
+        uses: actions/cache@v4
+        with:
+          path: .e2e-cache
+          key: e2e-fabric-${{ matrix.mc_version }}-v1
+
+      - name: Download Fabric server, Fabric API, and PackTest
+        if: steps.cache-e2e.outputs.cache-hit != 'true'
+        env:
+          MC_VERSION: ${{ matrix.mc_version }}
+          PACKTEST_MC: ${{ matrix.packtest_mc }}
+          PACKTEST_FALLBACK: ${{ matrix.packtest_fallback }}
+        run: |
+          mkdir -p .e2e-cache/mods
+          python3 - << 'EOF'
+          import json, os, urllib.request
+
+          UA = {"User-Agent": "DeathChests-E2E-CI/1.0 (https://github.com/ikafly144/DeathChests)"}
+
+          def get_json(url):
+              req = urllib.request.Request(url, headers=UA)
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)
+
+          def download(url, dest):
+              print(f"Downloading {url} -> {dest}")
+              req = urllib.request.Request(url, headers=UA)
+              with urllib.request.urlopen(req, timeout=60) as r, open(dest, "wb") as out:
+                  out.write(r.read())
+
+          ver = os.environ["MC_VERSION"]
+          pt_mc = os.environ["PACKTEST_MC"]
+          pt_fb = os.environ.get("PACKTEST_FALLBACK", "")
+
+          installer = get_json("https://meta.fabricmc.net/v2/versions/installer")[0]["version"]
+          loaders = get_json(f"https://meta.fabricmc.net/v2/versions/loader/{ver}")
+          loader_ver = loaders[0]["loader"]["version"]
+          server_url = f"https://meta.fabricmc.net/v2/versions/loader/{ver}/{loader_ver}/{installer}/server/jar"
+          download(server_url, ".e2e-cache/server.jar")
+
+          fapi_versions = get_json('https://api.modrinth.com/v2/project/fabric-api/version?loaders=%5B%22fabric%22%5D')
+          fapi = next((v for v in fapi_versions if ver in v["game_versions"]), None)
+          if not fapi:
+              raise SystemExit(f"No Fabric API found for {ver}")
+          download(fapi["files"][0]["url"], ".e2e-cache/mods/fabric-api.jar")
+
+          pt_versions = get_json('https://api.modrinth.com/v2/project/packtest/version?loaders=%5B%22fabric%22%5D')
+          pt = next((v for v in pt_versions if pt_mc in v["game_versions"]), None)
+          if not pt and pt_fb:
+              pt = next((v for v in pt_versions if pt_fb in v["game_versions"]), None)
+          if not pt:
+              raise SystemExit(f"No PackTest found for {pt_mc} (fallback: {pt_fb})")
+          download(pt["files"][0]["url"], ".e2e-cache/mods/packtest.jar")
+          EOF
+
+      - name: Prepare E2E server directory
+        run: |
+          mkdir -p run_e2e/mods run_e2e/world/datapacks/DeathChests run_e2e/world/datapacks/DeathChestsTests
+          cp .e2e-cache/server.jar run_e2e/server.jar
+          cp .e2e-cache/mods/*.jar run_e2e/mods/
+
+          cp pack.mcmeta run_e2e/world/datapacks/DeathChests/
+          cp -r data run_e2e/world/datapacks/DeathChests/
+          if [ -d overlay_26_3 ]; then
+            cp -r overlay_26_3 run_e2e/world/datapacks/DeathChests/
+          fi
+
+          cp -r tests/. run_e2e/world/datapacks/DeathChestsTests/
+          echo "eula=true" > run_e2e/eula.txt
+
+      - name: Run PackTest E2E suite
+        working-directory: run_e2e
+        run: |
+          java -Xmx2G -Dpacktest.auto -Dpacktest.auto.annotations -jar server.jar --nogui
+
+      - name: Upload E2E log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-log-${{ matrix.mc_version }}
+          path: run_e2e/logs/latest.log
+          if-no-files-found: ignore
